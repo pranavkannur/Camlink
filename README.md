@@ -29,11 +29,13 @@ Low-latency Android-to-PC virtual webcam receiver written in Rust (desktop recei
 
 ### Prebuilt GitHub Releases
 
-Prebuilt artifacts are published automatically via [.github/workflows/release.yml](.github/workflows/release.yml) whenever a `v*` tag is pushed (or via manual workflow dispatch):
+Direct downloads from [GitHub Releases](https://github.com/pranavkannur/Camlink/releases/latest):
 
-- **Arch Linux package**: install `camlink-*.pkg.tar.zst` with `sudo pacman -U camlink-*.pkg.tar.zst`
-- **Standalone Linux x86_64 tarball**: `camlink-*-linux-x86_64.tar.gz`
-- **Android APK (`arm64-v8a`)**: `camlink-*-android-arm64.apk`
+- **Android APK (`arm64-v8a`)**: [Download `camlink-android-arm64.apk`](https://github.com/pranavkannur/Camlink/releases/latest/download/camlink-android-arm64.apk) — download and install directly on your phone (no build tools required).
+- **Arch Linux package**: download `camlink-*.pkg.tar.zst` and run `sudo pacman -U camlink-*.pkg.tar.zst`
+- **Standalone Linux x86_64 tarball**: [Download `camlink-linux-x86_64.tar.gz`](https://github.com/pranavkannur/Camlink/releases/latest/download/camlink-linux-x86_64.tar.gz)
+
+Prebuilt artifacts are published automatically via [.github/workflows/release.yml](.github/workflows/release.yml) whenever a `v*` tag is pushed (or via manual workflow dispatch):
 
 To cut a new release tag:
 
