@@ -67,14 +67,19 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Android SDK & NDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android NDK and platform tools
+      - name: Configure Android SDK & NDK
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager "ndk;27.2.12479018" "platform-tools" >/dev/null
-          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${SDK_DIR}" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=${SDK_DIR}" >> "$GITHUB_ENV"
+          SDKMGR="$(command -v sdkmanager || find "${SDK_DIR}/cmdline-tools" -name sdkmanager -type f | head -n1)"
+          yes | "$SDKMGR" --licenses >/dev/null || true
+          if [[ -n "${ANDROID_NDK_LATEST_HOME:-}" && -d "${ANDROID_NDK_LATEST_HOME}" ]]; then
+            echo "ANDROID_NDK_HOME=${ANDROID_NDK_LATEST_HOME}" >> "$GITHUB_ENV"
+          else
+            "$SDKMGR" "ndk;27.2.12479018" >/dev/null
+            echo "ANDROID_NDK_HOME=${SDK_DIR}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+          fi
 
       - name: Set up Rust with Android target
         uses: dtolnay/rust-toolchain@stable
