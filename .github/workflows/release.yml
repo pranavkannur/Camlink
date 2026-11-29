@@ -1,0 +1,157 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag name (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-arch:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Arch build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel rust fontconfig libxcb libxkbcommon libxkbcommon-x11 freetype2 git
+
+      - name: Build Arch package and Linux tarball
+        run: |
+          useradd -m builder
+          cp -a "$GITHUB_WORKSPACE" /home/builder/camlink
+          chown -R builder:builder /home/builder/camlink
+
+          su - builder -c 'cd ~/camlink/packaging/arch && makepkg -fd --noconfirm'
+
+          mkdir -p "$GITHUB_WORKSPACE/dist/arch"
+          cp /home/builder/camlink/packaging/arch/camlink-*.pkg.tar.zst "$GITHUB_WORKSPACE/dist/arch/"
+
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG_NAME="${{ inputs.tag }}"
+          fi
+
+          # Extract compiled binary directly for standalone tarball
+          STAGE="/tmp/camlink-tar"
+          mkdir -p "$STAGE"
+          bsdtar -xOf "$GITHUB_WORKSPACE"/dist/arch/camlink-*.pkg.tar.zst usr/bin/camlink-desktop > "$STAGE/camlink-desktop"
+          chmod 755 "$STAGE/camlink-desktop"
+          cp "$GITHUB_WORKSPACE/packaging/arch/camlink.desktop" "$STAGE/"
+          cp "$GITHUB_WORKSPACE/packaging/arch/camlink-firewalld.xml" "$STAGE/"
+          cp "$GITHUB_WORKSPACE/packaging/arch/camlink-modules-load.conf" "$STAGE/"
+          cp "$GITHUB_WORKSPACE/packaging/arch/camlink-modprobe.conf" "$STAGE/"
+          cp "$GITHUB_WORKSPACE/README.md" "$GITHUB_WORKSPACE/LICENSE" "$STAGE/"
+          tar -C "$STAGE" -czf "$GITHUB_WORKSPACE/dist/arch/camlink-${TAG_NAME}-linux-x86_64.tar.gz" .
+
+      - name: Upload Arch & Linux artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: arch-artifacts
+          path: dist/arch/*
+
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and platform tools
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "ndk;27.2.12479018" "platform-tools" >/dev/null
+          echo "ANDROID_NDK_HOME=${ANDROID_HOME}/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Set up Rust with Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        uses: taiki-e/install-action@cargo-ndk
+
+      - name: Build Android native Rust library (arm64-v8a)
+        run: |
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build -p camlink-mobile-core --release
+
+      - name: Build Android APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Package Android APK artifact
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG_NAME="${{ inputs.tag }}"
+          fi
+          mkdir -p dist/android
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/android/camlink-${TAG_NAME}-android-arm64.apk"
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-artifacts
+          path: dist/android/*.apk
+
+  release:
+    needs: [build-arch, build-android]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS
+        working-directory: release-files
+        run: sha256sum * > SHA256SUMS.txt
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "workflow_dispatch" ]]; then
+            TAG_NAME="${{ inputs.tag }}"
+          fi
+          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: CamLink ${{ steps.meta.outputs.tag }}
+          generate_release_notes: true
+          files: release-files/*
+          body: |
+            ### Downloads
+            - **Arch Linux (`pacman`)**: `camlink-*.pkg.tar.zst`
+              ```bash
+              sudo pacman -U camlink-*.pkg.tar.zst
+              sudo systemctl is-active --quiet firewalld && sudo firewall-cmd --add-service=camlink --permanent && sudo firewall-cmd --reload
+              ```
+            - **Linux x86_64 tarball**: `camlink-*-linux-x86_64.tar.gz` (requires `ffmpeg` and `v4l2loopback`)
+            - **Android (`arm64-v8a`)**: `camlink-*-android-arm64.apk`

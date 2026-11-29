@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=CamLink
+Comment=Low-latency phone-to-PC virtual webcam receiver
+Exec=/usr/bin/camlink-desktop
+Icon=camera-web
+Terminal=false
+Type=Application
+Categories=AudioVideo;Video;Utility;
+Keywords=webcam;camera;android;v4l2;streaming;

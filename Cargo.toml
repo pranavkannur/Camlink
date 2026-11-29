@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/camlink-protocol",
+    "crates/camlink-desktop",
+    "crates/camlink-mobile-core",
+]

@@ -1,0 +1,21 @@
+[package]
+name = "camlink-mobile-core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[features]
+cli = ["uniffi/cli"]
+
+[[bin]]
+name = "uniffi-bindgen"
+path = "src/bin/uniffi_bindgen.rs"
+required-features = ["cli"]
+
+[dependencies]
+camlink-protocol = { path = "../camlink-protocol" }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "macros"] }
+uniffi = "0.32"
+serde_json = "1"

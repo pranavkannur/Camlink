@@ -1,0 +1,59 @@
+# Maintainer: CamLink contributors
+pkgname=camlink
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Low-latency Android-to-PC virtual webcam receiver with GPUI preview and v4l2loopback output"
+arch=('x86_64')
+license=('MIT')
+provides=('camlink-desktop')
+conflicts=('camlink-desktop')
+depends=(
+    'ffmpeg'
+    'v4l2loopback-dkms'
+    'fontconfig'
+    'libxcb'
+    'libxkbcommon'
+    'libxkbcommon-x11'
+    'freetype2'
+    'vulkan-icd-loader'
+)
+optdepends=(
+    'android-tools: USB bridge via adb reverse'
+    'firewalld: declarative Wi-Fi firewall service'
+)
+makedepends=('cargo')
+options=('!lto' '!debug')
+install=camlink.install
+source=(
+    'camlink.desktop'
+    'camlink-modules-load.conf'
+    'camlink-modprobe.conf'
+    'camlink-firewalld.xml'
+)
+sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
+
+build() {
+    local root_dir
+    root_dir="$(realpath "$startdir/../..")"
+    export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+    export CARGO_TARGET_DIR="$srcdir/target"
+
+    cargo build --release --frozen -p camlink-desktop --manifest-path "$root_dir/Cargo.toml"
+}
+
+check() {
+    local root_dir
+    root_dir="$(realpath "$startdir/../..")"
+    export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+    export CARGO_TARGET_DIR="$srcdir/target"
+
+    cargo test --frozen -p camlink-desktop -p camlink-protocol --manifest-path "$root_dir/Cargo.toml"
+}
+
+package() {
+    install -Dm755 "$srcdir/target/release/camlink-desktop" "$pkgdir/usr/bin/camlink-desktop"
+    install -Dm644 "$srcdir/camlink.desktop" "$pkgdir/usr/share/applications/camlink.desktop"
+    install -Dm644 "$srcdir/camlink-modules-load.conf" "$pkgdir/usr/lib/modules-load.d/camlink.conf"
+    install -Dm644 "$srcdir/camlink-modprobe.conf" "$pkgdir/usr/lib/modprobe.d/camlink.conf"
+    install -Dm644 "$srcdir/camlink-firewalld.xml" "$pkgdir/usr/lib/firewalld/services/camlink.xml"
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<service>
+  <short>CamLink</short>
+  <description>CamLink mobile-to-PC virtual webcam control, H.264 stream, and LAN discovery.</description>
+  <port protocol="tcp" port="7878"/>
+  <port protocol="tcp" port="7879"/>
+  <port protocol="udp" port="7880"/>
+</service>

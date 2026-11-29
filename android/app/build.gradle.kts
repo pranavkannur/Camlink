@@ -2,41 +2,43 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
-    android {
+android {
     namespace = "com.camlink.app"
-        compileSdk {
-            version = release(37)
-        }
+    compileSdk {
+        version = release(37)
+    }
 
-        defaultConfig {
-      applicationId = "com.camlink.app"
-    minSdk = 26
-    targetSdk = 37
-    versionCode = 1
-    versionName = "1.0"
+    defaultConfig {
+        applicationId = "com.camlink.app"
+        minSdk = 26
+        targetSdk = 37
+        versionCode = 1
+        versionName = "1.0"
 
-      testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
-          release {
-              optimization {
-                  enable = true
-                  packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
-              }
-          }
-      }
-        compileOptions {
-            sourceCompatibility = JavaVersion.VERSION_11
-            targetCompatibility = JavaVersion.VERSION_11
+        release {
+            optimization {
+                enable = true
+                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+            }
         }
     }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
+    }
+}
 
-  dependencies {
-      implementation(libs.androidx.appcompat)
-      implementation(libs.androidx.core.ktx)
-      implementation(libs.material)
-      testImplementation(libs.junit)
-      androidTestImplementation(libs.androidx.espresso.core)
-      androidTestImplementation(libs.androidx.junit)
-  }
+dependencies {
+    implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.material)
+    testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(libs.androidx.junit)
+    implementation("net.java.dev.jna:jna:5.15.0@aar")
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
+}

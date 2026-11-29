@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-and-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux desktop dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libfontconfig1-dev \
+            libxcb1-dev \
+            libxkbcommon-dev \
+            libxkbcommon-x11-dev \
+            libfreetype-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Check shell scripts and firewalld XML
+        run: |
+          bash -n install.sh scripts/setup-arch.sh packaging/arch/PKGBUILD packaging/arch/camlink.install
+          python3 -c "import xml.etree.ElementTree as ET; ET.parse('packaging/arch/camlink-firewalld.xml')"
+
+      - name: Run workspace tests
+        run: cargo test --workspace --locked
+
+      - name: Check desktop release build
+        run: cargo build --release --locked -p camlink-desktop

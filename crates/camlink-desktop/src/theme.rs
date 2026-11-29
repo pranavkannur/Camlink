@@ -1,0 +1,10 @@
+pub const BG: u32 = 0x090A0F;          // Neutral base
+pub const SURFACE: u32 = 0x16171D;     // Card background
+pub const SURFACE_ALT: u32 = 0x22242C; // Secondary button
+pub const BORDER: u32 = 0x2E313D;      // Subtle 1px border
+pub const TEXT: u32 = 0xE5E7EB;        // Crisp light text
+pub const MUTED: u32 = 0x9CA3AF;       // Secondary labels
+pub const DARK_TEXT: u32 = 0x090A0F;   // Text on bright buttons
+pub const PRIMARY: u32 = 0x10B981;     // Emerald (Live / Primary)
+pub const SECONDARY: u32 = 0x06B6D4;   // Cyan (Metrics / Info)
+pub const TERTIARY: u32 = 0xF59E0B;    // Amber (Waiting / Paused)

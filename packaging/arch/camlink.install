@@ -1,0 +1,29 @@
+post_install() {
+    if command -v modprobe >/dev/null 2>&1; then
+        modprobe v4l2loopback video_nr=10 card_label="CamLink Virtual Cam" exclusive_caps=1 2>/dev/null || true
+    fi
+
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet firewalld; then
+        firewall-cmd --reload >/dev/null 2>&1 || true
+        firewall-cmd --add-service=camlink --permanent >/dev/null 2>&1 || true
+        firewall-cmd --reload >/dev/null 2>&1 || true
+    fi
+
+    cat <<'EOF'
+==> CamLink installed.
+    - Virtual webcam: /dev/video10 ("CamLink Virtual Cam")
+    - Desktop launcher: camlink-desktop
+    - Wi-Fi ports: 7878/tcp, 7879/tcp, 7880/udp (camlink firewalld service)
+EOF
+}
+
+post_upgrade() {
+    post_install
+}
+
+post_remove() {
+    if command -v systemctl >/dev/null 2>&1 && systemctl is-active --quiet firewalld; then
+        firewall-cmd --remove-service=camlink --permanent >/dev/null 2>&1 || true
+        firewall-cmd --reload >/dev/null 2>&1 || true
+    fi
+}
