@@ -32,6 +32,14 @@ source=(
 )
 sha256sums=('SKIP' 'SKIP' 'SKIP' 'SKIP')
 
+prepare() {
+    local root_dir
+    root_dir="$(realpath "$startdir/../..")"
+    export CARGO_HOME="${CARGO_HOME:-$HOME/.cargo}"
+
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')" --manifest-path "$root_dir/Cargo.toml"
+}
+
 build() {
     local root_dir
     root_dir="$(realpath "$startdir/../..")"

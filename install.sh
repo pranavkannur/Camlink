@@ -141,7 +141,7 @@ case "$MODE" in
         ;;
     local)
         echo "==> Building release binary..."
-        (cd "$ROOT_DIR" && cargo build --release --frozen -p camlink-desktop)
+        (cd "$ROOT_DIR" && cargo build --release --locked -p camlink-desktop)
         install -Dm755 "$ROOT_DIR/target/release/camlink-desktop" "$HOME/.local/bin/camlink-desktop"
         mkdir -p "$HOME/.local/share/applications"
         sed "s|Exec=/usr/bin/camlink-desktop|Exec=$HOME/.local/bin/camlink-desktop|" \
